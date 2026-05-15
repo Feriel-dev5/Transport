@@ -154,14 +154,18 @@ const dashCSS = `
   .bar-chart-container { position:relative; padding-top:10px; }
   .bar-chart-grid { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; pointer-events:none; padding-bottom:25px; padding-top:10px; }
   .bar-grid-line { height:1px; background:rgba(13,43,94,0.04); width:100%; position:relative; }
-  .bar-grid-line::after { content:attr(data-val); position:absolute; left:-18px; top:-6px; font-size:9px; font-weight:700; color:var(--text-muted); }
+  .bar-grid-line::after { content:''; }
 
   .bar-chart { display:flex; align-items:flex-end; gap:12px; height:180px; padding:0 10px; position:relative; z-index:2; }
   .bar-group { flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; height:100%; position:relative; }
+  .bar-val-top { font-size:15px; font-weight:900; color:var(--brand-dark); margin-bottom:4px; text-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+  .bar-val-top.peak { color: var(--accent-orange); font-size: 17px; }
   .bar-cols { flex:1; display:flex; align-items:flex-end; justify-content:center; gap:4px; width:100%; cursor:pointer; }
   
   .bar-total { border-radius:6px 6px 4px 4px; background:#f1f5f9; width:45%; transition:all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); position:relative; min-height:4px; }
+  .bar-total.peak { background: #e2e8f0; border: 1px solid var(--brand-light); }
   .bar-appr  { border-radius:6px 6px 4px 4px; background:linear-gradient(to top, var(--brand-mid), var(--brand-blue)); width:45%; transition:all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); position:relative; min-height:4px; box-shadow:0 2px 8px rgba(41,128,232,0.2); }
+  .bar-appr.peak { background: linear-gradient(to top, #1e40af, #3b82f6); box-shadow: 0 4px 12px rgba(37,99,235,0.4); }
   
   .bar-group:hover .bar-total { background:#e2e8f0; transform:scaleX(1.05); }
   .bar-group:hover .bar-appr { transform:scaleX(1.05); filter:brightness(1.1); box-shadow:0 4px 12px rgba(41,128,232,0.35); }
@@ -171,6 +175,7 @@ const dashCSS = `
   .bar-group:hover .bar-hint { opacity:1; visibility:visible; transform:translateX(-50%) translateY(-4px); }
 
   .bar-label { font-size:11px; font-weight:700; color:var(--text-sec); letter-spacing:0.5px; }
+  .bar-label.active { color: var(--brand-blue); font-weight: 800; }
   .bar-legend { display:flex; align-items:center; gap:16px; background:#f8fafc; padding:8px 16px; border-radius:12px; border:1px solid var(--border); }
   .bar-legend-item { display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; color:var(--text-sec); }
   .bar-legend-dot { width:10px; height:10px; border-radius:3px; display:inline-block; }
@@ -424,7 +429,13 @@ function DetailModal({ demande, onClose }) {
         </div>
         <div className="ms-bar"><span className="badge" style={{ background: sc.bg, color: sc.text, borderColor: sc.border }}><span className="bdot" style={{ background: sc.dot }} />{demande.statut}</span></div>
         <div className="mb">
-          {[{ label: "Passager", value: demande.passager }, { label: "Départ", value: demande.depart }, { label: "Arrivée", value: demande.arrivee }, { label: "Chauffeur", value: demande.chauffeur }, { label: "Véhicule", value: demande.vehicule }, { label: "Bagages", value: demande.bagage }].map(r => (
+          {[
+            { label: "Client", value: demande.passager },
+            { label: "Véhicule", value: demande.vehicule },
+            { label: "Départ", value: demande.depart },
+            { label: "Arrivée", value: demande.arrivee },
+            { label: "Passagers", value: `${demande.passagers} pers. - ${demande.bagage}` }
+          ].map(r => (
             <div key={r.label} className="mb-row"><span className="mb-lbl">{r.label}</span><span className="mb-val">{r.value}</span></div>
           ))}
           {demande.note && <div className="mb-note"><svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} style={{ flexShrink: 0, marginTop: 1 }}><path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>{demande.note}</div>}
@@ -514,27 +525,12 @@ export default function DashbordR() {
   const prenom = nom.split(" ")[0];
 
   const navItems = [
-    {
-      label: "Tableau de bord",
-      to: "/dashbordRES",
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>,
-    },
-    {
-      label: "Notifications",
-      to: "/notificationR",
-      badge: unreadCount,
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>,
-    },
-    {
-      label: "Ajouter Chauffeur",
-      to: "/ajouterChauffeur",
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="16" y1="11" x2="22" y2="11"></line></svg>,
-    },
-    {
-      label: "Ajouter Passager",
-      to: "/ajouterPassager",
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>,
-    },
+    { label: "Tableau de bord", to: "/dashbordRES", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg> },
+    { label: "Notifications", to: "/notificationR", badge: unreadCount, icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg> },
+    { label: "Calendrier", to: "/calendrierR", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> },
+    { label: "Historique", to: "/historiqueR", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> },
+    { label: "Ajouter Chauffeur", to: "/ajouterChauffeur", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="16" y1="11" x2="22" y2="11"></line></svg> },
+    { label: "Ajouter Passager", to: "/ajouterPassager", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> },
   ];
 
   // ── API state
@@ -593,6 +589,34 @@ export default function DashbordR() {
   }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
+
+  const barStats = useMemo(() => {
+    const days = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
+    const results = days.map(d => ({ jour: d, approuve: 0, total: 0 }));
+    demandes.forEach(d => {
+      const dayIdx = new Date(d.date).getDay();
+      const entry = results[dayIdx];
+      if (entry) {
+        entry.total++;
+        if (d.statut === "CONFIRMÉE") entry.approuve++;
+      }
+    });
+    const peak = Math.max(...results.map(r => r.total), 3);
+    const totalWeek = results.reduce((s, r) => s + r.total, 0);
+
+    return {
+      data: results.map(r => ({
+        ...r,
+        totalH: (r.total / peak) * 100,
+        approuveH: (r.approuve / peak) * 100,
+        isPeak: r.total > 0 && r.total === Math.max(...results.map(x => x.total))
+      })),
+      peak,
+      totalWeek
+    };
+  }, [demandes]);
+
+  const barData = barStats.data;
 
   const periodRef = useRef(null); const notifRef = useRef(null);
 
@@ -853,7 +877,7 @@ export default function DashbordR() {
               <div className="cc-hd">
                 <div>
                   <div className="cc-title">Statistiques des demandes</div>
-                  <div className="cc-sub">Volume hebdomadaire</div>
+                  <div className="cc-sub">Volume hebdomadaire • <b>{barStats.totalWeek}</b> demandes au total • Pic: <b>{barStats.peak}</b></div>
                 </div>
                 <div className="bar-legend">
                   <div className="bar-legend-item">
@@ -875,21 +899,21 @@ export default function DashbordR() {
                   <div className="bar-grid-line" data-val="25" />
                   <div className="bar-grid-line" data-val="0" />
                 </div>
-                <div className="bar-chart">
+                <div className="bar-chart" style={{ minWidth: 650 }}>
                   {barData.map(b => (
-                    <div key={b.jour} className="bar-group">
+                    <div key={b.jour} className={`bar-group${b.isPeak ? " peak" : ""}`}>
                       <div className="bar-hint">
-                        <div style={{ color: "rgba(255,255,255,0.6)", marginBottom: 2 }}>{b.jour}</div>
+                        <div style={{ color: "rgba(255,255,255,0.6)", marginBottom: 2 }}>{b.jour} {b.isPeak && "🔥 (PIC)"}</div>
                         <div style={{ display: "flex", gap: 10 }}>
                           <span>Total: <b>{b.total}</b></span>
                           <span style={{ color: "var(--brand-light)" }}>Conf: <b>{b.approuve}</b></span>
                         </div>
                       </div>
                       <div className="bar-cols">
-                        <div className="bar-total" style={{ height: `${b.total}%` }} />
-                        <div className="bar-appr" style={{ height: `${b.approuve}%` }} />
+                        <div className={`bar-total${b.isPeak ? " peak" : ""}`} style={{ height: `${b.totalH}%` }} />
+                        <div className={`bar-appr${b.isPeak ? " peak" : ""}`} style={{ height: `${b.approuveH}%` }} />
                       </div>
-                      <span className="bar-label">{b.jour}</span>
+                      <span className={`bar-label${b.isPeak ? " active" : ""}`}>{b.jour}</span>
                     </div>
                   ))}
                 </div>
@@ -1053,7 +1077,9 @@ export default function DashbordR() {
                   style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1.5px solid #e4ecf4", fontFamily: "inherit", fontSize: 13, color: "#0d2b5e", outline: "none", appearance: "auto" }}>
                   <option value="">— Sélectionner un véhicule —</option>
                   {assignVehicles.map(v => (
-                    <option key={v._id || v.id} value={v._id || v.id}>{v.name} (capacité: {v.capacity})</option>
+                    <option key={v._id || v.id} value={v._id || v.id}>
+                      {v.name || (v.model ? `${v.model} (${v.plate || ""})` : (v.plate || "Sans nom"))} (capacité: {v.capacity})
+                    </option>
                   ))}
                 </select>
               }

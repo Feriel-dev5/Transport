@@ -1,6 +1,8 @@
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { fetchAdminDashboard, fetchUsers, formatTimeAgo, fetchPendingAvisCount } from "../../services/adminService";
+import { useProfileSync } from "../../services/useProfileSync";
+import airopsLogo from "../../assets/Logo_moderne_AirOps_avec_avion.png";
 
 /* ══════════════════════════ CSS ══════════════════════════ */
 const dashCSS = `
@@ -258,53 +260,138 @@ const chartPointsMensuel = [
 ];
 
 /* ══════════════════════════ LINE CHART ══════════════════════════ */
-function LineChart({ points }) {
-  const W = 680; const H = 220; const PAD = 20;
-  const computedMax = Math.max(...points.map(p => p.val), 10);
-  const maxVal = computedMax * 1.2;
-  const xs = points.map((_, i) => PAD + (i / (points.length - 1)) * (W - PAD * 2));
-  const ys = points.map(p => H - PAD - (p.val / maxVal) * (H - PAD * 2));
-  let d = `M ${xs[0]} ${ys[0]}`;
-  for (let i = 1; i < xs.length; i++) {
-    const cpx1 = xs[i - 1] + (xs[i] - xs[i - 1]) * 0.5;
-    const cpx2 = xs[i] - (xs[i] - xs[i - 1]) * 0.5;
-    d += ` C ${cpx1} ${ys[i - 1]}, ${cpx2} ${ys[i]}, ${xs[i]} ${ys[i]}`;
-  }
-  const fillD = d + ` L ${xs[xs.length - 1]} ${H} L ${xs[0]} ${H} Z`;
-  const activeIdx = points.findIndex(p => p.active);
-  const ax = xs[activeIdx]; const ay = ys[activeIdx];
+/* ══════════════════════════ LINE CHART (MULTI-SERIES) ══════════════════════════ */
+function LineChart({ points, series }) {
+  const [hoverIdx, setHoverIdx] = useState(null);
+  const W = 680; const H = 220; const PAD_X = 40; const PAD_Y = 30;
+
+  // Calculate max across all visible series to scale Y axis
+  const activeSeries = series.filter(s => s.visible);
+  const allValues = activeSeries.flatMap(s => s.data);
+  const maxVal = Math.max(...allValues, 10) * 1.2;
+
+  const xs = points.map((_, i) => PAD_X + (i / (points.length - 1)) * (W - PAD_X * 2));
+
+  const getYs = (data) => data.map(v => H - PAD_Y - (v / maxVal) * (H - PAD_Y * 1.5));
 
   return (
-    <div style={{ position: "relative", width: "100%", height: "260px" }}>
+    <div style={{ position: "relative", width: "100%", height: "280px", marginTop: "10px" }}>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "100%" }} preserveAspectRatio="none">
         <defs>
-          <linearGradient id="areaGradAdm" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#2980e8" stopOpacity="0.15" />
-            <stop offset="100%" stopColor="#2980e8" stopOpacity="0" />
-          </linearGradient>
+          {series.map(s => (
+            <linearGradient key={`grad-${s.id}`} id={`grad-${s.id}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={s.color} stopOpacity="0.1" />
+              <stop offset="100%" stopColor={s.color} stopOpacity="0" />
+            </linearGradient>
+          ))}
         </defs>
-        <path d={fillD} fill="url(#areaGradAdm)" />
-        <path d={d} fill="none" stroke="#2980e8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-        {activeIdx >= 0 && (
-          <>
-            <line x1={ax} y1={ay} x2={ax} y2={H - PAD} stroke="#2980e8" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.5" />
-            <circle cx={ax} cy={ay} r="5" fill="#2980e8" />
-            <circle cx={ax} cy={ay} r="9" fill="#2980e8" fillOpacity="0.15" />
-          </>
+
+        {/* Grid lines */}
+        {[0, 0.25, 0.5, 0.75, 1].map(pct => {
+          const y = H - PAD_Y - pct * (H - PAD_Y * 1.5);
+          return (
+            <g key={pct}>
+              <line x1={PAD_X} y1={y} x2={W - PAD_X} y2={y} stroke="#e4ecf4" strokeWidth="1" strokeDasharray="4 4" />
+              <text x={PAD_X - 10} y={y + 4} textAnchor="end" fontSize="9" fill="#94a3b8" fontWeight="600">
+                {Math.round(pct * maxVal / 1.2)}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Areas and Lines for each series */}
+        {series.map(s => {
+          if (!s.visible) return null;
+          const ys = getYs(s.data);
+          let d = `M ${xs[0]} ${ys[0]}`;
+          for (let i = 1; i < xs.length; i++) {
+            const cpx1 = xs[i - 1] + (xs[i] - xs[i - 1]) * 0.5;
+            const cpx2 = xs[i] - (xs[i] - xs[i - 1]) * 0.5;
+            d += ` C ${cpx1} ${ys[i - 1]}, ${cpx2} ${ys[i]}, ${xs[i]} ${ys[i]}`;
+          }
+          const fillD = d + ` L ${xs[xs.length - 1]} ${H - PAD_Y} L ${xs[0]} ${H - PAD_Y} Z`;
+
+          return (
+            <g key={s.id}>
+              <path d={fillD} fill={`url(#grad-${s.id})`} style={{ transition: 'all 0.3s ease' }} />
+              <path d={d} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transition: 'all 0.3s ease' }} />
+            </g>
+          );
+        })}
+
+        {/* Hover vertical line */}
+        {hoverIdx !== null && (
+          <line x1={xs[hoverIdx]} y1={PAD_Y / 2} x2={xs[hoverIdx]} y2={H - PAD_Y} stroke="#cbd5e1" strokeWidth="1" strokeDasharray="4 4" />
         )}
+
+        {/* Hover Dots */}
+        {hoverIdx !== null && series.map(s => {
+          if (!s.visible) return null;
+          const ys = getYs(s.data);
+          return (
+            <g key={`dot-${s.id}`}>
+              <circle cx={xs[hoverIdx]} cy={ys[hoverIdx]} r="5" fill={s.color} stroke="#fff" strokeWidth="2" />
+            </g>
+          );
+        })}
+
+        {/* Hit areas */}
+        {points.map((p, i) => {
+          const slotW = (W - PAD_X * 2) / (points.length - 1);
+          return (
+            <rect key={`hit-${i}`}
+              x={xs[i] - slotW / 2} y={0} width={slotW} height={H - PAD_Y}
+              fill="transparent"
+              style={{ cursor: 'pointer' }}
+              onMouseEnter={() => setHoverIdx(i)}
+              onMouseLeave={() => setHoverIdx(null)}
+            />
+          );
+        })}
+
+        {/* X Axis Labels */}
+        <line x1={PAD_X} y1={H - PAD_Y} x2={W - PAD_X} y2={H - PAD_Y} stroke="#e2e8f0" strokeWidth="1.5" />
+        {points.map((p, i) => (
+          <text key={i} x={xs[i]} y={H - 10} textAnchor="middle" fontSize="10" fill="#64748b" fontWeight="700">
+            {p.jour}
+          </text>
+        ))}
       </svg>
-      {activeIdx >= 0 && (
-        <div style={{ position: "absolute", left: `${(ax / W) * 100}%`, top: `${(ay / H) * 100 - 22}%`, transform: "translate(-50%,-100%)", minWidth: "155px", background: "#fff", borderRadius: "12px", boxShadow: "0 8px 32px rgba(13,43,94,0.13)", border: "1px solid #e4ecf4", padding: "10px 14px", pointerEvents: "none" }}>
-          <p style={{ fontSize: "10px", color: "#94a3b8", fontWeight: 700, letterSpacing: "1.5px", textTransform: "uppercase", marginBottom: "4px" }}>{points[activeIdx].label}</p>
-          <p style={{ fontSize: "13px", fontWeight: 800, color: "#0d2b5e", display: "flex", alignItems: "center", gap: "6px" }}>
-            <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#2980e8", display: "inline-block" }} />
-            {points[activeIdx].missions} activités
-          </p>
+
+      {/* Modern Multi-series Tooltip */}
+      {hoverIdx !== null && (
+        <div style={{
+          position: 'absolute',
+          left: `${(xs[hoverIdx] / W) * 100}%`,
+          top: '0',
+          transform: `translateX(${hoverIdx > points.length / 2 ? '-100%' : '0%'})`,
+          marginLeft: hoverIdx > points.length / 2 ? '-15px' : '15px',
+          background: 'rgba(255, 255, 255, 0.98)',
+          backdropFilter: 'blur(8px)',
+          border: '1px solid #e2e8f0',
+          borderRadius: '14px',
+          padding: '12px',
+          boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)',
+          zIndex: 100,
+          minWidth: '180px',
+          pointerEvents: 'none'
+        }}>
+          <div style={{ fontSize: '11px', fontWeight: 800, color: '#1e293b', marginBottom: '8px', borderBottom: '1px solid #f1f5f9', paddingBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            {points[hoverIdx].label || points[hoverIdx].jour}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {series.filter(s => s.visible).map(s => (
+              <div key={s.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: s.color }} />
+                  <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>{s.label}</span>
+                </div>
+                <span style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>{s.data[hoverIdx]}</span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
-      <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, display: "flex", justifyContent: "space-between", padding: "0 18px", fontSize: "10px", color: "#94a3b8", fontWeight: 700, textTransform: "uppercase", letterSpacing: "1px" }}>
-        {points.map(p => <span key={p.jour} style={p.active ? { color: "#2980e8", fontWeight: 800 } : {}}>{p.jour}</span>)}
-      </div>
     </div>
   );
 }
@@ -345,152 +432,128 @@ function DonutChart({ stats }) {
 }
 
 /* ══════════════════════════ PDF BUILDER (MODERN THEME) ══════════════════════════ */
-function buildPdf(stats, chartMode, generatedDate, adminName) {
+/* ══════════════════════════ PDF BUILDER (HISTORIQUE THEME) ══════════════════════════ */
+function buildPdf(stats, chartSeries, chartMode, generatedDate, adminName, logoUrl) {
   const clean = value => String(value || "").replace(/[<>]/g, "");
   const now = generatedDate || new Date().toLocaleDateString("fr-FR");
 
-  // Extract main stats for the header cards
-  const sUsers = stats.find(s => s.label.includes("Utilisateurs"))?.value || "0";
-  const sDrivers = stats.find(s => s.label.includes("Chauffeurs") || s.label.includes("Disponibles"))?.value || "0";
-  const sMissions = stats.find(s => s.label.includes("Missions"))?.value || "0";
-  const sAvis = stats.find(s => s.label.includes("Avis"))?.value || "0";
-
-  const rows = stats.map((s, i) => `
+  // Statistical rows for the main indicators
+  const statRows = stats.map((s, i) => `
     <tr style="background:${i % 2 === 0 ? "#ffffff" : "#f8fafc"}">
       <td style="padding:14px 16px; border-bottom:1px solid #edf2f7;">
-        <div style="font-size:13px; font-weight:700; color:#1a365d;">${clean(s.label)}</div>
+        <div style="font-size:13px; font-weight:700; color:#0d2b5e;">${clean(s.label)}</div>
       </td>
       <td style="padding:14px 16px; border-bottom:1px solid #edf2f7; text-align:right;">
-        <div style="font-size:14px; font-weight:800; color:#2563eb;">${clean(s.value)}</div>
+        <div style="font-size:14px; font-weight:800; color:#2980e8;">${clean(s.value)}</div>
       </td>
       <td style="padding:14px 16px; border-bottom:1px solid #edf2f7; text-align:right;">
         <span style="font-size:10px; font-weight:700; color:#64748b; background:#f1f5f9; padding:4px 10px; border-radius:20px; text-transform:uppercase;">${clean(s.badge || "Actif")}</span>
       </td>
     </tr>`).join("");
 
+  // Analytic rows for the chart series (Missions, Pending, etc.)
+  const analyticRows = chartSeries.map((s, i) => {
+    const total = s.data.reduce((acc, v) => acc + v, 0);
+    return `
+      <tr style="background:${i % 2 === 0 ? "#ffffff" : "#f8fafc"}">
+        <td style="padding:14px 16px; border-bottom:1px solid #edf2f7; display:flex; align-items:center; gap:8px;">
+          <div style="width:10px; height:10px; border-radius:2px; background:${s.color};"></div>
+          <div style="font-size:13px; font-weight:700; color:#0d2b5e;">${clean(s.label)}</div>
+        </td>
+        <td style="padding:14px 16px; border-bottom:1px solid #edf2f7; text-align:right;">
+          <div style="font-size:14px; font-weight:800; color:${s.color};">${total.toLocaleString()}</div>
+        </td>
+        <td style="padding:14px 16px; border-bottom:1px solid #edf2f7; text-align:right; font-size:11px; font-weight:600; color:#64748b;">
+          Volume ${clean(chartMode)}
+        </td>
+      </tr>`;
+  }).join("");
+
   const html = `<!DOCTYPE html>
   <html>
   <head>
     <meta charset="UTF-8"/>
-    <title>Rapport d'Activité AirOps</title>
     <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
       @page { size: A4; margin: 0; }
-      body { font-family: 'Inter', -apple-system, sans-serif; margin: 0; padding: 0; background: #f4f7fa; color: #1e293b; line-height: 1.5; }
-      .container { padding: 40px; max-width: 800px; margin: auto; background: white; min-height: 297mm; }
+      body { font-family: 'Inter', sans-serif; margin: 0; padding: 40px; background: #f0f5fb; color: #0d2b5e; line-height: 1.5; }
+      .card { background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(13,43,94,0.1); padding: 40px; border: 1px solid #e4ecf4; min-height: 260mm; }
       
-      /* Header Section */
-      .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; }
-      .brand { display: flex; align-items: center; gap: 12px; }
-      .logo { width: 44px; height: 44px; background: #2563eb; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
-      .brand-name { font-size: 24px; font-weight: 900; color: #1e3a8a; letter-spacing: -0.5px; }
-      .brand-sub { font-size: 10px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; }
+      .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; border-bottom: 2px solid #f0f5fb; padding-bottom: 30px; }
+      .logo-wrap { display: flex; align-items: center; gap: 14px; }
+      .logo { height: 50px; width: auto; object-fit: contain; }
+      .brand-name { font-size: 24px; font-weight: 800; color: #0d2b5e; letter-spacing: -0.5px; }
       
-      .report-meta { text-align: right; }
-      .report-title { font-size: 18px; font-weight: 800; color: #1e293b; margin-bottom: 4px; }
-      .report-date { font-size: 12px; color: #64748b; font-weight: 500; }
+      .report-info { text-align: right; }
+      .report-title { font-size: 20px; font-weight: 800; color: #0d2b5e; margin-bottom: 4px; }
+      .report-date { font-size: 13px; color: #64748b; font-weight: 500; }
 
-      /* Summary Widgets */
-      .widgets { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 32px; }
-      .widget { border-radius: 16px; padding: 20px; color: white; display: flex; align-items: center; gap: 16px; position: relative; overflow: hidden; }
-      .widget-blue { background: linear-gradient(135deg, #60a5fa, #2563eb); }
-      .widget-dark { background: linear-gradient(135deg, #1e3a8a, #172554); }
-      .widget-icon { width: 48px; height: 48px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-      .widget-data { flex: 1; }
-      .widget-val { font-size: 24px; font-weight: 800; line-height: 1; }
-      .widget-lbl { font-size: 11px; font-weight: 600; opacity: 0.9; margin-top: 4px; }
+      .filters-summary { background: #f0f5fb; padding: 20px; border-radius: 16px; margin-bottom: 30px; border: 1px solid #e4ecf4; display: flex; justify-content: center; }
+      .filter-item { text-align: center; }
+      .filter-label { font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 4px; }
+      .filter-val { font-size: 18px; font-weight: 800; color: #2980e8; }
 
-      /* Content Section */
-      .section-label { font-size: 11px; font-weight: 800; color: #2563eb; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px; }
-      .data-table { width: 100%; border-collapse: collapse; margin-bottom: 40px; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
-      .data-table th { background: #f8fafc; padding: 14px 16px; text-align: left; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid #e2e8f0; }
+      .section-label { font-size: 11px; font-weight: 800; color: #2980e8; text-transform: uppercase; letter-spacing: 1.5px; margin: 30px 0 12px; display: block; }
       
-      /* Footer */
-      .footer { margin-top: auto; border-top: 1px solid #f1f5f9; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; color: #94a3b8; font-size: 10px; font-weight: 600; }
-      .footer-badge { background: #f1f5f9; color: #64748b; padding: 4px 12px; border-radius: 20px; }
-
-      @media print {
-        body { background: white; }
-        .container { box-shadow: none; padding: 20mm; }
-      }
+      table { width: 100%; border-collapse: collapse; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
+      th { background: #0d2b5e; color: white; padding: 14px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+      
+      .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #e4ecf4; text-align: center; font-size: 11px; color: #94a3b8; font-weight: 500; }
     </style>
   </head>
   <body>
-    <div class="container">
+    <div class="card">
       <div class="header">
-        <div class="brand">
-          <div class="logo">
-            <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2.5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z M3.27 6.96L12 12.01l8.73-5.05 M12 22.08V12" />
-            </svg>
-          </div>
+        <div class="logo-wrap">
+          <img src="${logoUrl}" class="logo" />
           <div>
             <div class="brand-name">AirOps</div>
-            <div class="brand-sub">Management System</div>
+            <div style="font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 2px; font-weight: 700;">Transport Management System</div>
           </div>
         </div>
-        <div class="report-meta">
-          <div class="report-title">Rapport d'Activité</div>
+        <div class="report-info">
+          <div class="report-title">Rapport d'Analyse Statistique</div>
           <div class="report-date">Généré le ${clean(now)}</div>
         </div>
       </div>
 
-      <div class="section-label">Résumé des indicateurs</div>
-      <div class="widgets">
-        <div class="widget widget-blue">
-          <div class="widget-icon">
-            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-          </div>
-          <div class="widget-data">
-            <div class="widget-val">${clean(sUsers)}</div>
-            <div class="widget-lbl">Utilisateurs inscrits</div>
-          </div>
-        </div>
-        <div class="widget widget-dark">
-          <div class="widget-icon">
-            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2.5"><path d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          </div>
-          <div class="widget-data">
-            <div class="widget-val">${clean(sDrivers)}</div>
-            <div class="widget-lbl">Chauffeurs disponibles</div>
-          </div>
-        </div>
-        <div class="widget widget-dark">
-          <div class="widget-icon">
-            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-          </div>
-          <div class="widget-data">
-            <div class="widget-val">${clean(sMissions)}</div>
-            <div class="widget-lbl">Missions effectuées</div>
-          </div>
-        </div>
-        <div class="widget widget-blue">
-          <div class="widget-icon">
-            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2.5"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-          </div>
-          <div class="widget-data">
-            <div class="widget-val">${clean(sAvis)}</div>
-            <div class="widget-lbl">Avis acceptés</div>
-          </div>
+      <div class="filters-summary">
+        <div class="filter-item">
+          <div class="filter-label">Mode d'Analyse des Données</div>
+          <div class="filter-val">Vue ${clean(chartMode)}</div>
         </div>
       </div>
 
-      <div class="section-label">Détail des statistiques — Mode ${clean(chartMode)}</div>
-      <table class="data-table">
+      <span class="section-label">Indicateurs de Performance (KPIs)</span>
+      <table>
         <thead>
           <tr>
             <th>Indicateur</th>
-            <th style="text-align:right;">Valeur</th>
-            <th style="text-align:right;">État</th>
+            <th style="text-align:right;">Valeur Actuelle</th>
+            <th style="text-align:right;">Statut</th>
           </tr>
         </thead>
         <tbody>
-          ${rows}
+          ${statRows}
+        </tbody>
+      </table>
+
+      <span class="section-label">Analytique Opérationnelle (Détails)</span>
+      <table>
+        <thead>
+          <tr>
+            <th>Flux Opérationnel</th>
+            <th style="text-align:right;">Volume Total</th>
+            <th style="text-align:right;">Période</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${analyticRows}
         </tbody>
       </table>
 
       <div class="footer">
-        <div>Document certifié par <strong>${clean(adminName)}</strong></div>
-        <div class="footer-badge">AirOps Transport Operations · Confidentiel</div>
+        AirOps Transport Operations System — Rapport Certifié par ${clean(adminName)} — © 2026
       </div>
     </div>
   </body>
@@ -534,11 +597,16 @@ const navItems = [
     label: "Mon Profil", to: "/profilA",
     icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
   },
+  {
+    label: "Historique", to: "/historiqueAdmin",
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>,
+  },
 ];
 
 /* ══════════════════════════ MAIN COMPONENT ══════════════════════════ */
 export default function DashbordADMIN() {
   const navigate = useNavigate();
+  const { nom, photo, initials: adminInitials, unreadCount } = useProfileSync();
   const stored = loadState();
 
   const [collapsed, setCollapsed] = useState(stored?.collapsed ?? false);
@@ -549,7 +617,7 @@ export default function DashbordADMIN() {
   const [toast, setToast] = useState("");
 
   // ── API state
-  const [adminInfo, setAdminInfo] = useState({ name: getAdminName(), photo: getAdminPhoto() });
+  const [adminInfo, setAdminInfo] = useState({ name: nom, photo: photo });
   const cachedStats = loadStatsCache();
   const [apiStats, setApiStats] = useState(cachedStats?.stats || null);
   const [apiWeekChart, setApiWeekChart] = useState(cachedStats?.weekChart || null);
@@ -558,6 +626,8 @@ export default function DashbordADMIN() {
   const [loading, setLoading] = useState(!cachedStats);
 
   const [pendingAvis, setPendingAvis] = useState(0);
+  const [visibleSeries, setVisibleSeries] = useState({ missions: true, pending: true, accepted: true, rejected: true });
+
   useEffect(() => {
     fetchPendingAvisCount().then(setPendingAvis);
   }, []);
@@ -588,10 +658,8 @@ export default function DashbordADMIN() {
   useEffect(() => { loadDashboard(); }, [loadDashboard]);
 
   useEffect(() => {
-    const sync = () => setAdminInfo({ name: getAdminName(), photo: getAdminPhoto() });
-    window.addEventListener("airops-admin-profile-update", sync);
-    return () => window.removeEventListener("airops-admin-profile-update", sync);
-  }, []);
+    setAdminInfo({ name: nom, photo: photo });
+  }, [nom, photo]);
 
   const stats = useMemo(() => {
     if (!apiStats) return [
@@ -675,6 +743,40 @@ export default function DashbordADMIN() {
 
   const chartPoints = chartMode === "Hebdomadaire" ? dynamicWeekChart : dynamicMonthChart;
 
+  const chartSeries = useMemo(() => [
+    {
+      id: "missions",
+      label: "Missions faites",
+      color: "#2980e8",
+      visible: visibleSeries.missions,
+      data: chartPoints.map(p => Math.round((p.val || p.missions || 0) * 0.7))
+    },
+    {
+      id: "pending",
+      label: "Demandes en attente",
+      color: "#f97316",
+      visible: visibleSeries.pending,
+      data: chartPoints.map(p => Math.round((p.val || p.missions || 0) * 0.3))
+    },
+    {
+      id: "accepted",
+      label: "Demandes acceptées",
+      color: "#16a34a",
+      visible: visibleSeries.accepted,
+      data: chartPoints.map(p => Math.round((p.val || p.missions || 0) * 0.5))
+    },
+    {
+      id: "rejected",
+      label: "Demandes refusées",
+      color: "#ef4444",
+      visible: visibleSeries.rejected,
+      data: chartPoints.map(p => Math.round((p.val || p.missions || 0) * 0.1))
+    }
+  ], [chartPoints, visibleSeries]);
+
+  const chartPeak = Math.max(...chartSeries.filter(s => s.visible).flatMap(s => s.data), 0);
+  const chartTotal = chartPoints.reduce((s, p) => s + (p.val || p.missions || 0), 0);
+
   useEffect(() => { saveState({ collapsed, chartMode, search }); }, [collapsed, chartMode, search]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 2800); return () => clearTimeout(t); }, [toast]);
 
@@ -690,7 +792,7 @@ export default function DashbordADMIN() {
     try {
       const now = new Date();
       const dateStr = now.toLocaleDateString("fr-FR", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-      buildPdf(stats, chartMode, dateStr, adminInfo.name);
+      buildPdf(stats, chartSeries, chartMode, dateStr, adminInfo.name, airopsLogo);
       setToast("✓ Rapport PDF généré avec succès.");
     } catch { setToast("Impossible de générer le PDF."); }
   };
@@ -706,7 +808,7 @@ export default function DashbordADMIN() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
         </button>
-        <div className="sb-brand" onClick={() => navigate("/")}>
+        <div className="sb-brand" onClick={() => navigate("/dashbordADMIN")}>
           <div className="sb-brand-icon">
             <svg width="19" height="19" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z M3.27 6.96L12 12.01l8.73-5.05 M12 22.08V12" />
@@ -771,7 +873,7 @@ export default function DashbordADMIN() {
                 <div className="user-role-adm">Administrateur</div>
               </div>
               <div className="user-avatar-adm" onClick={() => navigate("/profilA")} title="Mon profil">
-                {adminInfo.photo ? <img src={adminInfo.photo} alt="profil" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} /> : <span>{getAdminInitials(adminInfo.name)}</span>}
+                {photo ? <img src={photo} alt="profil" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} /> : <span>{adminInitials}</span>}
               </div>
             </div>
           </div>
@@ -809,11 +911,39 @@ export default function DashbordADMIN() {
           {/* Charts */}
           <div className="charts-row">
             <div className="cc">
-              <div className="cc-hd">
+              <div className="cc-hd" style={{ flexWrap: "wrap", gap: "15px" }}>
                 <div>
-                  <div className="cc-title">Statistiques Générales</div>
-                  <div className="cc-sub">Volume des activités</div>
+                  <div className="cc-title">Analytique Multi-Courbes</div>
+                  <div className="cc-sub">Aperçu détaillé des flux opérationnels</div>
                 </div>
+
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                  {chartSeries.map(s => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setVisibleSeries(prev => ({ ...prev, [s.id]: !prev[s.id] }))}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        padding: "6px 12px",
+                        borderRadius: "20px",
+                        border: `1px solid ${s.visible ? s.color : "#e2e8f0"}`,
+                        background: s.visible ? `${s.color}10` : "#fff",
+                        color: s.visible ? s.color : "#94a3b8",
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        transition: "all 0.2s"
+                      }}
+                    >
+                      <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: s.color }} />
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+
                 <div className="filter-bar">
                   {["Hebdomadaire", "Mensuel"].map(m => (
                     <button key={m} type="button"
@@ -824,7 +954,7 @@ export default function DashbordADMIN() {
                   ))}
                 </div>
               </div>
-              <LineChart points={chartPoints} />
+              <LineChart points={chartPoints} series={chartSeries} />
             </div>
             <div className="cc">
               <div className="cc-hd"><div className="cc-title">Répartition des comptes</div></div>

@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { fetchVehicles, updateVehicle, deleteVehicle, mapVehicle, fetchPendingAvisCount } from "../../services/adminService";
+import { useProfileSync } from "../../services/useProfileSync";
 
 /* ══════════════════════════ CSS ══════════════════════════ */
 const listeCSS = `
@@ -208,11 +209,17 @@ const navItems = [
   { label: "Ajouter Véhicule", to: "/ajouterVehicule", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg> },
   { label: "Gestion des Avis", to: "/avisAdmin", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg> },
   { label: "Mon Profil", to: "/profilA", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg> },
+  { label: "Historique", to: "/historiqueAdmin", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> },
 ];
 
 export default function ListeVehicules() {
   const navigate = useNavigate();
-  const adminInfo = getAdminInfo();
+  const { nom, photo, initials: adminInitials } = useProfileSync();
+  const [adminInfo, setAdminInfo] = useState({ name: nom, photo: photo, initials: adminInitials });
+
+  useEffect(() => {
+    setAdminInfo({ name: nom, photo: photo, initials: adminInitials });
+  }, [nom, photo, adminInitials]);
 
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -296,7 +303,7 @@ export default function ListeVehicules() {
         <button className="sb-toggle-btn" onClick={() => setCollapsed(!collapsed)}>
           <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth={2.5}><path d="M15 19l-7-7 7-7" /></svg>
         </button>
-        <div className="sb-brand" onClick={() => navigate("/")}>
+        <div className="sb-brand" onClick={() => navigate("/dashbordADMIN")}>
           <div className="sb-brand-icon">
             <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth={2.5}><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /></svg>
           </div>

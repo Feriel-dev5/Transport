@@ -15,6 +15,7 @@ import {
 } from "../../services/chauffeurService";
 import { useProfileSync } from "../../services/useProfileSync";
 import { useChauffeurNotifications } from "../../services/useChauffeurNotifications";
+import airopsLogo from "../../assets/Logo_moderne_AirOps_avec_avion.png";
 
 const chCSS = `
   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
@@ -138,15 +139,24 @@ const chCSS = `
   .cc-title { font-size:14px; font-weight:700; color:var(--text-primary); }
   .cc-period { font-size:11px; color:var(--text-sec); border:1px solid var(--border); border-radius:8px; padding:5px 11px; background:#fff; cursor:pointer; font-family:inherit; transition:var(--tr); }
   .cc-period:hover { border-color:var(--brand-blue); color:var(--brand-blue); }
-  .bar-chart { display:flex; align-items:flex-end; gap:10px; height:120px; padding:0 4px; }
-  .bar-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; }
-  .bar-inner { width:100%; display:flex; align-items:flex-end; justify-content:center; flex:1; }
-  .bar-fill { width:100%; border-radius:6px 6px 0 0; transition:height 0.4s ease; }
-  .bar-fill.active { background:linear-gradient(180deg,var(--brand-blue),#1a6fd4); }
-  .bar-fill.inactive { background:#dbeafe; }
-  .bar-lbl { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; }
+  .bar-chart-container { flex:1; position:relative; min-height:220px; margin-top:20px; display:flex; flex-direction:column; overflow:visible; }
+  .bar-chart-grid { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; padding-bottom:30px; pointer-events:none; }
+  .bar-grid-line { width:100%; height:1px; background:rgba(13,43,94,0.06); position:relative; }
+  
+  .bar-chart { display:flex; align-items:flex-end; justify-content:space-around; height:100%; padding:0 30px; position:relative; z-index:2; }
+  .bar-col { width: 90px; display:flex; flex-direction:column; align-items:center; gap:10px; height:100%; position:relative; }
+  .bar-val-top { font-size:16px; font-weight:900; color:var(--brand-dark); margin-bottom:6px; text-shadow: 0 1px 2px rgba(0,0,0,0.05); transition: all 0.3s ease; }
+  .bar-inner { width: 55px; display:flex; align-items:flex-end; justify-content:center; flex:1; position:relative; min-height:4px; }
+  .bar-fill { width:100%; border-radius:8px 8px 0 0; transition:all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); background:#f1f5f9; position:relative; }
+  .bar-fill.has-val { background:linear-gradient(180deg,var(--brand-blue),#1a6fd4); box-shadow: 0 4px 12px rgba(41,128,232,0.3); }
+  .bar-fill.active { filter: brightness(1.1); border: 2px solid var(--brand-light); }
+  .bar-lbl { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; margin-top:6px; color:var(--text-muted); }
   .bar-lbl.active { color:var(--brand-blue); }
-  .bar-lbl.inactive { color:var(--text-muted); }
+
+  .bar-hint { position:absolute; bottom:100%; left:50%; transform:translateX(-50%) translateY(0); background:var(--brand-dark); color:#fff; padding:10px 14px; border-radius:12px; font-size:11px; white-space:nowrap; opacity:0; visibility:hidden; transition:all 0.3s ease; z-index:100; box-shadow:var(--shadow-lg); border:1px solid rgba(255,255,255,0.1); pointer-events:none; }
+  .bar-col:hover .bar-hint { opacity:1; visibility:visible; transform:translateX(-50%) translateY(-8px); }
+  .bar-col:hover .bar-fill.has-val { filter: brightness(1.2); transform: scaleX(1.05); }
+
   .donut-wrap { display:flex; flex-direction:column; align-items:center; }
   .donut-legend { width:100%; margin-top:14px; display:flex; flex-direction:column; gap:7px; }
   .dl-item { display:flex; align-items:center; gap:8px; font-size:12px; }
@@ -338,12 +348,105 @@ const statutCfg = {
 function generatePDF(missions, nomCH) {
   const today = new Date().toLocaleDateString("fr-FR");
   const accepted = missions.filter(m => m.statut === "CONFIRMÉE");
+  
   const rows = accepted.length === 0
-    ? `<tr><td colspan="5" style="text-align:center;padding:20px;color:#94a3b8;">Aucune mission acceptée pour aujourd'hui</td></tr>`
-    : accepted.map((m, i) => `<tr style="background:${i % 2 === 0 ? "#fff" : "#f8fafc"}"><td style="padding:10px 14px;font-size:12px;font-weight:700;color:#2980e8;">${m.ref}</td><td style="padding:10px 14px;font-size:12px;">${m.depart}</td><td style="padding:10px 14px;font-size:12px;">${m.arrivee}</td><td style="padding:10px 14px;font-size:12px;">${m.client}</td><td style="padding:10px 14px;font-size:12px;">${m.date}</td></tr>`).join("");
-  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"/><style>body{font-family:'Segoe UI',sans-serif;margin:0;padding:30px;background:#f0f5fb;}.header{background:linear-gradient(135deg,#0d2b5e,#2980e8);color:#fff;padding:30px;border-radius:16px;margin-bottom:24px;}.header h1{font-size:22px;font-weight:800;margin:0 0 4px;}.header p{font-size:12px;opacity:0.7;margin:0;}.header-meta{display:flex;gap:20px;margin-top:16px;}.meta-item{background:rgba(255,255,255,0.15);border-radius:10px;padding:10px 16px;}.meta-label{font-size:9px;opacity:0.65;font-weight:700;letter-spacing:1px;text-transform:uppercase;}.meta-val{font-size:16px;font-weight:800;}table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(13,43,94,0.08);}th{background:#0d2b5e;color:#fff;padding:12px 14px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;text-align:left;}.footer{margin-top:20px;text-align:center;font-size:10px;color:#94a3b8;}</style></head><body><div class="header"><h1>Rapport des Missions — ${nomCH}</h1><p>Missions acceptées · Généré le ${today}</p><div class="header-meta"><div class="meta-item"><div class="meta-label">Chauffeur</div><div class="meta-val">${nomCH}</div></div><div class="meta-item"><div class="meta-label">Date</div><div class="meta-val">${today}</div></div><div class="meta-item"><div class="meta-label">Missions acceptées</div><div class="meta-val">${accepted.length}</div></div></div></div><table><thead><tr><th>Référence</th><th>Départ</th><th>Arrivée</th><th>Client</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table><div class="footer">AirOps Transport Management — Rapport confidentiel</div></body></html>`;
+    ? `<tr><td colspan="5" style="padding:40px; text-align:center; color:#94a3b8; font-size:14px;">Aucune mission acceptée pour aujourd'hui.</td></tr>`
+    : accepted.map((m, i) => `
+      <tr style="background:${i % 2 === 0 ? "#ffffff" : "#f8fafc"}">
+        <td style="padding:12px; border-bottom:1px solid #edf2f7; font-size:11px; font-weight:700; color:#2563eb;">${m.ref}</td>
+        <td style="padding:12px; border-bottom:1px solid #edf2f7; font-size:11px; font-weight:600;">${m.depart}</td>
+        <td style="padding:12px; border-bottom:1px solid #edf2f7; font-size:11px; font-weight:600;">${m.arrivee}</td>
+        <td style="padding:12px; border-bottom:1px solid #edf2f7; font-size:11px;">${m.client}</td>
+        <td style="padding:12px; border-bottom:1px solid #edf2f7; font-size:11px;">${m.date}</td>
+      </tr>
+    `).join("");
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8"/>
+      <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; margin: 0; padding: 30px; background: #f0f5fb; color: #0d2b5e; }
+        .card { background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(13,43,94,0.1); padding: 30px; border: 1px solid #e4ecf4; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 30px; border-bottom: 2px solid #f0f5fb; padding-bottom: 20px; }
+        .logo-wrap { display: flex; align-items: center; gap: 12px; }
+        .logo { height: 50px; width: auto; object-fit: contain; }
+        .brand-name { font-size: 22px; font-weight: 800; color: #0d2b5e; }
+        .report-info { text-align: right; }
+        .report-title { font-size: 18px; font-weight: 800; color: #0d2b5e; margin-bottom: 4px; }
+        .report-date { font-size: 12px; color: #64748b; font-weight: 500; }
+        .filters-summary { background: #f0f5fb; padding: 20px; border-radius: 14px; margin-bottom: 30px; border: 1px solid #e4ecf4; display: flex; justify-content: space-around; }
+        .filter-item { text-align: center; }
+        .filter-label { font-size: 9px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 1.2px; }
+        .filter-val { font-size: 16px; font-weight: 800; color: #2980e8; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; overflow: hidden; border-radius: 12px; }
+        th { background: #0d2b5e; color: white; padding: 12px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+        td { padding: 12px; border-bottom: 1px solid #f1f5f9; font-size: 11px; }
+        .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #e4ecf4; text-align: center; font-size: 10px; color: #94a3b8; font-weight: 500; }
+      </style>
+    </head>
+    <body>
+      <div class="card">
+        <div class="header">
+          <div class="logo-wrap">
+            <img src="${airopsLogo}" class="logo" alt="AirOps Logo" />
+            <div>
+              <div class="brand-name">AirOps</div>
+              <div style="font-size: 9px; color: #64748b; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700;">Transport Management</div>
+            </div>
+          </div>
+          <div class="report-info">
+            <div class="report-title">Rapport d'activité</div>
+            <div class="report-date">Généré le ${today}</div>
+          </div>
+        </div>
+
+        <div class="filters-summary">
+          <div class="filter-item">
+            <div class="filter-label">Chauffeur</div>
+            <div class="filter-val">${nomCH}</div>
+          </div>
+          <div class="filter-item">
+            <div class="filter-label">Missions Acceptées</div>
+            <div class="filter-val">${accepted.length}</div>
+          </div>
+          <div class="filter-item">
+            <div class="filter-label">Date du Rapport</div>
+            <div class="filter-val">${today}</div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Référence</th>
+              <th>Départ</th>
+              <th>Arrivée</th>
+              <th>Client</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+          </tbody>
+        </table>
+
+        <div class="footer">
+          AirOps Transport Management — Rapport confidentiel généré par le système
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
   const win = window.open("", "_blank");
-  if (win) { win.document.write(html); win.document.close(); win.print(); }
+  if (win) {
+    win.document.write(html);
+    win.document.close();
+    win.print();
+  }
 }
 
 function Pagination({ total, page, perPage, onPage, onPerPage }) {
@@ -396,7 +499,7 @@ function MissionDetailModal({ mission, onClose, onTerminer }) {
           <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--text-muted)" }}>{mission.date}</span>
         </div>
         <div className="mb">
-          {[["Client", mission.client], ["Véhicule", mission.vehicule], ["Départ", mission.depart], ["Arrivée", mission.arrivee], ["Passagers", `${mission.passagers} pers. · ${mission.bagage}`]].map(([lbl, val]) => (
+          {[["Client", mission.client], ["Véhicule", mission.vehicule], ["Départ", mission.depart], ["Arrivée", mission.arrivee], ["Passagers", `${mission.passagers} pers. - ${mission.bagage}`]].map(([lbl, val]) => (
             <div key={lbl} className="mb-row"><span className="mb-lbl">{lbl}</span><span className="mb-val">{val}</span></div>
           ))}
         </div>
@@ -635,11 +738,19 @@ export default function DashbordCH() {
   const paginated = filtered.slice((safePage - 1) * perPage, safePage * perPage);
   const navItemsWithBadge = navItems.map(item => item.to === "/notificationM" ? { ...item, badge: unreadCount > 0 ? unreadCount : undefined } : item);
 
+  const chartStats = useMemo(() => {
+    const list = dashStats?.weekChart || barData;
+    const peak = Math.max(...list.map(x => x.val || 0), 0);
+    const total = list.reduce((s, x) => s + (x.val || 0), 0);
+    return { peak, total, list };
+  }, [dashStats, barData]);
+
   const statCards = [
     { label: "Total Missions", value: missions.length, color: "blue", icon: <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg> },
     { label: "Missions En Cours", value: enCoursCount, color: "sky", icon: <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg> },
     { label: "Missions Terminées", value: terminéesCount, color: "indigo", icon: <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> },
-    { label: "Notifications", value: unreadCount, color: "sky", onClick: () => navigate("/notificationM"),
+    {
+      label: "Notifications", value: unreadCount, color: "sky", onClick: () => navigate("/notificationM"),
       icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
     },
   ];
@@ -713,14 +824,41 @@ export default function DashbordCH() {
 
           <div className="charts-row">
             <div className="cc">
-              <div className="cc-hd"><span className="cc-title">Statistiques des Missions</span><button type="button" className="cc-period">Derniers 7 jours</button></div>
-              <div className="bar-chart">
-                {(dashStats?.weekChart || barData).map(b => (
-                  <div key={b.jour} className="bar-col">
-                    <div className="bar-inner"><div className={`bar-fill ${b.active ? "active" : "inactive"}`} style={{ height: `${b.h}%` }} /></div>
-                    <span className={`bar-lbl ${b.active ? "active" : "inactive"}`}>{b.jour}</span>
+              <div className="cc-hd">
+                <div>
+                  <span className="cc-title">Statistiques des Missions</span>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    <b>{chartStats.total}</b> missions au total • Pic: <b>{chartStats.peak}</b>
                   </div>
-                ))}
+                </div>
+                <button type="button" className="cc-period">Derniers 7 jours</button>
+              </div>
+              <div className="bar-chart-container">
+                <div className="bar-chart-grid">
+                  <div className="bar-grid-line" />
+                  <div className="bar-grid-line" />
+                  <div className="bar-grid-line" />
+                  <div className="bar-grid-line" />
+                  <div className="bar-grid-line" />
+                </div>
+                <div className="bar-chart" style={{ minWidth: 650 }}>
+                  {chartStats.list.map((b, i) => (
+                    <div key={b.jour} className="bar-col">
+                      <div className={`bar-hint ${b.val > 0 ? "visible" : ""}`}>
+                        <div style={{ color: "rgba(255,255,255,0.6)", marginBottom: 4, fontSize: '9px', textTransform: 'uppercase', letterSpacing: '1px' }}>{b.jour}</div>
+                        <div style={{ fontSize: '13px', fontWeight: 800 }}>Missions: <span style={{ color: 'var(--brand-light)' }}>{b.val}</span></div>
+                      </div>
+                      <div className="bar-val-top" style={{ transitionDelay: `${i * 0.1}s` }}>{b.val > 0 ? b.val : ""}</div>
+                      <div className="bar-inner">
+                        <div 
+                          className={`bar-fill ${b.val > 0 ? "has-val" : ""} ${b.active ? "active" : ""}`} 
+                          style={{ height: `${b.h}%`, transitionDelay: `${i * 0.1}s` }} 
+                        />
+                      </div>
+                      <span className={`bar-lbl ${b.active ? "active" : ""}`}>{b.jour}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
             <div className="cc">

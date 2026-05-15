@@ -138,7 +138,7 @@ export const mapMission = (m) => {
     statut:   STATUT_MAP[m.status] ?? m.status,
     statusRaw: m.status,
     client:   m.requestId.userId?.name || "",
-    vehicule: m.vehicleId?.name || "",
+    vehicule: m.vehicleId?.name || (m.vehicleId?.model ? `${m.vehicleId.model} (${m.vehicleId.plate || ""})` : (m.vehicleId?.plate || "—")),
     passagers: m.requestId.passengers || 1,
     bagage:   m.requestId.comment || "",
     type:     m.requestId.type || "standard",

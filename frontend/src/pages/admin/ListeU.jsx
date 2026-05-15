@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { fetchUsers, updateUser, deleteUser, mapUser, fetchPendingAvisCount } from "../../services/adminService";
+import { useProfileSync } from "../../services/useProfileSync";
 
 /* ══════════════════════════ CSS ══════════════════════════ */
 const listeCSS = `
@@ -370,31 +371,35 @@ function getAdminInitials(nom) {
 const navItems = [
   {
     label: "Tableau de Bord", to: "/dashbordADMIN",
-    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>,
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg>,
   },
   {
     label: "Liste des Utilisateurs", to: "/listeU",
-    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
   },
   {
     label: "Liste des Véhicules", to: "/listeV",
-    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="22" height="13" rx="2" ry="2"/><circle cx="7" cy="21" r="2"/><circle cx="17" cy="21" r="2"/></svg>,
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="22" height="13" rx="2" ry="2" /><circle cx="7" cy="21" r="2" /><circle cx="17" cy="21" r="2" /></svg>,
   },
   {
     label: "Ajouter Utilisateur", to: "/ajouterU",
-    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg>,
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="16" y1="11" x2="22" y2="11" /></svg>,
   },
   {
     label: "Ajouter Véhicule", to: "/ajouterVehicule",
-    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14"/></svg>,
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg>,
   },
   {
     label: "Gestion des Avis", to: "/avisAdmin",
-    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>,
   },
   {
     label: "Mon Profil", to: "/profilA",
-    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
+  },
+  {
+    label: "Historique", to: "/historiqueAdmin",
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>,
   },
 ];
 
@@ -739,6 +744,14 @@ function Pagination({ total, page, perPage, onPage, onPerPage }) {
 /* ══════════════════════════ MAIN COMPONENT ══════════════════════════ */
 export default function ListeU() {
   const navigate = useNavigate();
+  const { nom, photo, initials: adminInitials } = useProfileSync();
+  const [adminName, setAdminName] = useState(nom);
+  const [adminPhoto, setAdminPhoto] = useState(photo);
+
+  useEffect(() => {
+    setAdminName(nom);
+    setAdminPhoto(photo);
+  }, [nom, photo]);
 
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -767,10 +780,6 @@ export default function ListeU() {
   const [confirm, setConfirm] = useState(null);
   const [toast, setToast] = useState("");
 
-  /* Admin profile sync */
-  const [adminName, setAdminName] = useState(getAdminName);
-  const [adminPhoto, setAdminPhoto] = useState(getAdminPhoto);
-
   // ── Load users from API
   const loadUsers = useCallback(async () => {
     try {
@@ -794,12 +803,6 @@ export default function ListeU() {
     } finally {
       setLoading(false);
     }
-  }, []);
-
-  useEffect(() => {
-    const sync = () => { setAdminName(getAdminName()); setAdminPhoto(getAdminPhoto()); };
-    window.addEventListener("airops-admin-profile-update", sync);
-    return () => window.removeEventListener("airops-admin-profile-update", sync);
   }, []);
 
   useEffect(() => { loadUsers(); }, [loadUsers]);
@@ -895,7 +898,7 @@ export default function ListeU() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
         </button>
-        <div className="sb-brand" onClick={() => navigate("/")}>
+        <div className="sb-brand" onClick={() => navigate("/dashbordADMIN")}>
           <div className="sb-brand-icon">
             <svg width="19" height="19" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z M3.27 6.96L12 12.01l8.73-5.05 M12 22.08V12" />
@@ -962,7 +965,7 @@ export default function ListeU() {
                 <div className="user-role">Administrateur</div>
               </div>
               <div className="user-avatar" onClick={() => navigate("/profilA")} title="Mon profil">
-                {adminPhoto ? <img src={adminPhoto} alt="profil" /> : <span>{getAdminInitials(adminName)}</span>}
+                {adminPhoto ? <img src={adminPhoto} alt="profil" /> : <span>{adminInitials}</span>}
               </div>
             </div>
           </div>
@@ -977,7 +980,7 @@ export default function ListeU() {
           {/* Toolbar */}
           <div className="toolbar">
             <div className="filter-bar">
-              {["Tous", "Admin", "Responsable", "Passager", "Chauffeur"].map(role => (
+              {["Tous", "Responsable", "Passager", "Chauffeur"].map(role => (
                 <button key={role} type="button"
                   className={`filter-btn${roleFilter === role ? " active" : ""}`}
                   onClick={() => setRoleFilter(role)}>
@@ -1029,7 +1032,7 @@ export default function ListeU() {
                   </div>
                   <div className="col-phone">
                     <span className="cell-phone">
-                      {(user.telephone ?? "—").toLowerCase().includes("undefined") 
+                      {(user.telephone ?? "—").toLowerCase().includes("undefined")
                         ? (user.telephone ?? "").replace(/\+?undefined/gi, "").trim()
                         : (user.telephone ?? "—")}
                     </span>

@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "AirOps",
+    "slug": "airops",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/logo_airops.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash_bg.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#0A1F5C"
+    },
+    "android": {
+      "package": "com.airops.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/logo_airops.png",
+        "backgroundColor": "#0A1F5C"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.airops.mobile"
+    },
+    "web": {
+      "favicon": "./assets/logo_airops.png"
+    }
+  }
+}

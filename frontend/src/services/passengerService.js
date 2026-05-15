@@ -124,7 +124,7 @@ export const mapRequest = (req) => {
     from:   req.from,
     to:     req.to,
     chauffeur: req.mission?.driverId?.name ?? null,
-    vehicule:  req.mission?.vehicleId?.name ?? null,
+    vehicule:  req.mission?.vehicleId?.name || (req.mission?.vehicleId?.model ? `${req.mission.vehicleId.model} (${req.mission.vehicleId.plate || ""})` : (req.mission?.vehicleId?.plate || null)),
     missionId: req.mission?._id || req.mission?.id || null,
     missionStatus: req.mission?.status ?? null,
     detail: {

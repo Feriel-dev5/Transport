@@ -4,6 +4,7 @@ import vehicleBus from "../../assets/vehicle_bus.png";
 import vehicleMinivan from "../../assets/vehicle_minivan.png";
 import vehicleBerline from "../../assets/vehicle_berline.png";
 import { createVehicle, fetchPendingAvisCount } from "../../services/adminService";
+import { useProfileSync } from "../../services/useProfileSync";
 
 /* ══════════════════════════ CSS ══════════════════════════ */
 const css = `
@@ -229,6 +230,10 @@ const navItems = [
     label: "Mon Profil", to: "/profilA",
     icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
   },
+  {
+    label: "Historique", to: "/historiqueAdmin",
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>,
+  },
 ];
 
 const VEHICLE_TYPES = [
@@ -295,7 +300,12 @@ function validate(form) {
 
 export default function AjouterVehicule() {
   const navigate = useNavigate();
-  const [adminInfo] = useState(() => ({ name: getAdminName(), photo: getAdminPhoto() }));
+  const { nom, photo, initials: adminInitials } = useProfileSync();
+  const [adminInfo, setAdminInfo] = useState({ name: nom, photo: photo });
+
+  useEffect(() => {
+    setAdminInfo({ name: nom, photo: photo });
+  }, [nom, photo]);
   const [collapsed, setCollapsed] = useState(false);
   const [sidebarMobile, setSidebarMobile] = useState(false);
   const [toast, setToast] = useState({ msg: "", type: "" });
@@ -365,7 +375,7 @@ export default function AjouterVehicule() {
         <button type="button" className="sb-toggle-btn" onClick={() => setCollapsed(v => !v)}>
           <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
         </button>
-        <div className="sb-brand" onClick={() => navigate("/")}>
+        <div className="sb-brand" onClick={() => navigate("/dashbordADMIN")}>
           <div className="sb-brand-icon">
             <svg width="19" height="19" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z M3.27 6.96L12 12.01l8.73-5.05 M12 22.08V12" /></svg>
           </div>
@@ -412,7 +422,7 @@ export default function AjouterVehicule() {
                 <div className="user-role">Administrateur</div>
               </div>
               <div className="user-avatar" onClick={() => navigate("/profilA")}>
-                {adminInfo.photo ? <img src={adminInfo.photo} alt="profil" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} /> : <span>{getAdminInitials(adminInfo.name)}</span>}
+                {photo ? <img src={photo} alt="profil" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} /> : <span>{adminInitials}</span>}
               </div>
             </div>
           </div>

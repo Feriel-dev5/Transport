@@ -168,10 +168,6 @@ if (typeof document !== "undefined" && !document.getElementById("airops-notifr2-
   const s = document.createElement("style"); s.id = "airops-notifr2-css"; s.textContent = NOTIF_CSS; document.head.appendChild(s);
 }
 
-
-
-/* Unified nav — responsable */
-
 const TABS = ["Tout", "Demandes", "Incidents"];
 
 const TYPE_MAP = {
@@ -183,7 +179,6 @@ const TYPE_MAP = {
   GENERAL: { category: "Demandes", emoji: "⏳", tag: "Général", tagColor: "orange" },
 };
 
-/* ─── Confirm Delete ─────────────────────────────────────────── */
 function ConfirmDelete({ notif, onConfirm, onClose }) {
   if (!notif) return null;
   return (
@@ -203,7 +198,6 @@ function ConfirmDelete({ notif, onConfirm, onClose }) {
   );
 }
 
-
 const translateMsg = (msg) => {
   if (!msg) return '';
   let t = msg;
@@ -218,39 +212,22 @@ const translateMsg = (msg) => {
   return t;
 };
 
-/* ─── MAIN ───────────────────────────────────────────────────── */
 export default function NotificationR() {
   const navigate = useNavigate();
   const { nom, photo, initials, unreadCount, refreshNotifs } = useProfileSync();
 
   const navItems = [
-    {
-      label: "Tableau de bord",
-      to: "/dashbordRES",
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>,
-    },
-    {
-      label: "Notifications",
-      to: "/notificationR",
-      badge: unreadCount,
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>,
-    },
-    {
-      label: "Ajouter Chauffeur",
-      to: "/ajouterChauffeur",
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="16" y1="11" x2="22" y2="11"></line></svg>,
-    },
-    {
-      label: "Ajouter Passager",
-      to: "/ajouterPassager",
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>,
-    },
+    { label: "Tableau de bord", to: "/dashbordRES", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg> },
+    { label: "Notifications", to: "/notificationR", badge: unreadCount, icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg> },
+    { label: "Calendrier", to: "/calendrierR", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> },
+    { label: "Historique", to: "/historiqueR", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> },
+    { label: "Ajouter Chauffeur", to: "/ajouterChauffeur", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="16" y1="11" x2="22" y2="11"></line></svg> },
+    { label: "Ajouter Passager", to: "/ajouterPassager", icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> },
   ];
 
   const [notifs, setNotifs] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // ── Load from API
   const loadNotifs = useCallback(async () => {
     try {
       setLoading(true);
@@ -259,7 +236,6 @@ export default function NotificationR() {
         const cfg = TYPE_MAP[n.type] || TYPE_MAP.GENERAL;
         return {
           id: n._id || n.id,
-          _id: n._id || n.id,
           category: cfg.category,
           ref: `#NT-${String(n._id || n.id).slice(-4).toUpperCase()}`,
           emoji: cfg.emoji,
@@ -271,7 +247,6 @@ export default function NotificationR() {
           tagColor: cfg.tagColor,
           time: formatTimeAgo(n.createdAt),
           lu: n.isRead,
-          actionable: false,
         };
       }));
     } catch {
@@ -282,7 +257,7 @@ export default function NotificationR() {
   }, []);
 
   useEffect(() => { loadNotifs(); }, [loadNotifs]);
-  const [filter, setFilter] = useState("Tout"); // Tout | Demandes | Réclamations | Avis
+  const [filter, setFilter] = useState("Tout");
   const [search, setSearch] = useState("");
   const [collapsed, setCollapsed] = useState(false);
   const [sidebarMobile, setSidebarMobile] = useState(false);
@@ -290,8 +265,6 @@ export default function NotificationR() {
   const [toast, setToast] = useState({ msg: "", type: "" });
 
   useEffect(() => { if (!toast.msg) return; const t = setTimeout(() => setToast({ msg: "", type: "" }), 2800); return () => clearTimeout(t); }, [toast]);
-
-  const unread = notifs.filter(n => !n.lu).length;
 
   const filtered = useMemo(() => {
     let list = notifs;
@@ -305,31 +278,22 @@ export default function NotificationR() {
       await markAllNotificationsAsRead();
       setNotifs(p => p.map(n => ({ ...n, lu: true })));
       setToast({ msg: "✓ Toutes les notifications marquées comme lues.", type: "green" });
-      window.dispatchEvent(new CustomEvent("airops-notif-update"));
     } catch { setToast({ msg: "Erreur.", type: "" }); }
   };
   const markRead = async (id) => {
     try {
       await markNotificationAsRead(id);
       setNotifs(p => p.map(n => n.id === id ? { ...n, lu: true } : n));
-      window.dispatchEvent(new CustomEvent("airops-notif-update"));
     } catch {/* silently fail */ }
   };
   const deleteAll = () => { setNotifs([]); setToast({ msg: "✓ Toutes les notifications supprimées.", type: "red" }); };
   const deleteOne = id => { setNotifs(p => p.filter(n => n.id !== id)); setToast({ msg: "✓ Notification supprimée.", type: "red" }); };
-  const handleAccept = ref => { setNotifs(p => p.map(n => n.ref === ref ? { ...n, lu: true, tag: "Confirmée", tagColor: "green", actionable: false } : n)); setToast({ msg: `✓ Demande ${ref} acceptée.`, type: "green" }); };
-  const handleRefuse = ref => { setNotifs(p => p.map(n => n.ref === ref ? { ...n, lu: true, tag: "Refusée", tagColor: "red", actionable: false } : n)); setToast({ msg: `Demande ${ref} refusée.`, type: "" }); };
-
-
-  const navWithBadge = navItems.map(i => i.to === "/notificationR" ? { ...i, badge: unread > 0 ? unread : undefined } : i);
 
   const tabCounts = { "Tout": notifs.length, "Demandes": notifs.filter(n => n.category === "Demandes").length, "Incidents": notifs.filter(n => n.category === "Incidents").length };
 
   return (
     <div className="nrw">
       {sidebarMobile && <div className="sb-overlay" onClick={() => setSidebarMobile(false)} />}
-
-      {/* Sidebar */}
       <aside className={["sidebar", collapsed ? "collapsed" : "", sidebarMobile ? "open" : ""].filter(Boolean).join(" ")}>
         <button type="button" className="sb-toggle-btn" onClick={() => setCollapsed(v => !v)}>
           <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
@@ -340,11 +304,10 @@ export default function NotificationR() {
         </div>
         <div className="sb-label">Navigation</div>
         <nav className="sb-nav">
-          {navWithBadge.map(item => (
-            <NavLink key={item.label} to={item.to} data-label={item.label} className={({ isActive }) => `sb-nav-item${isActive ? " active" : ""}`} onClick={() => setSidebarMobile(false)}>
-              <span className="sb-nav-icon">{item.icon}</span>
-              <span className="sb-nav-lbl">{item.label}</span>
-              {item.badge ? <span className="sb-badge">{item.badge}</span> : null}
+          {navItems.map(item => (
+            <NavLink key={item.label} to={item.to} className={({ isActive }) => `sb-nav-item${isActive ? " active" : ""}`} onClick={() => setSidebarMobile(false)}>
+              <span className="sb-nav-icon">{item.icon}</span><span className="sb-nav-lbl">{item.label}</span>
+              {item.badge > 0 && <span className="sb-badge">{item.badge}</span>}
             </NavLink>
           ))}
         </nav>
@@ -357,7 +320,6 @@ export default function NotificationR() {
         </div>
       </aside>
 
-      {/* Main */}
       <div className="nrm">
         <header className="nrh">
           <div className="nrh-left">
@@ -369,121 +331,65 @@ export default function NotificationR() {
           <div className="nrh-right">
             <div className="search-wrap">
               <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-              <input type="text" className="search-input" placeholder="Rechercher une notification…" value={search} onChange={e => setSearch(e.target.value)} />
+              <input type="text" className="search-input" placeholder="Rechercher…" value={search} onChange={e => setSearch(e.target.value)} />
             </div>
             <div className="user-chip">
               <div style={{ textAlign: "right" }}><div className="user-name">{nom}</div><div className="user-role">Responsable</div></div>
-              <div className="user-avatar">{photo ? <img src={photo} alt="profil" /> : initials}</div>
+              <div className="user-avatar">{photo ? <img src={photo} alt="p" /> : initials}</div>
             </div>
           </div>
         </header>
 
         <main className="nrc">
-          {/* ── Titre identique NotificationM ── */}
           <h1 className="np-page-title">Mes <span>Notifications</span></h1>
-          <p className="np-page-sub">Suivez les nouvelles demandes, les changements de mission et les incidents en temps réel.</p>
+          <p className="np-page-sub">Suivez les nouvelles demandes et incidents en temps réel.</p>
 
-          {/* ── Card principale identique NotificationM ── */}
           <div className="np-main-card">
             <div className="np-toolbar">
               <div className="np-filters">
                 {TABS.map(tab => (
                   <button key={tab} type="button" className={`np-filter-btn${filter === tab ? " active" : ""}`} onClick={() => setFilter(tab)}>
                     {tab}
-                    <span style={{ marginLeft: 5, background: filter === tab ? "rgba(41,128,232,0.2)" : "#f0f5fb", color: filter === tab ? "var(--brand-blue)" : "var(--text-muted)", fontSize: 9, fontWeight: 700, padding: "1px 6px", borderRadius: 10 }}>{tabCounts[tab]}</span>
+                    <span style={{ marginLeft: 5, fontSize: 9, fontWeight: 700 }}>{tabCounts[tab]}</span>
                   </button>
                 ))}
               </div>
               <div className="np-actions">
-                {unread > 0 && (
-                  <button type="button" className="np-act-btn" onClick={markAllRead}>
-                    <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                    Tout marquer lu
-                  </button>
-                )}
-                {notifs.length > 0 && (
-                  <button type="button" className="np-act-btn danger" onClick={deleteAll}>
-                    <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                    Tout supprimer
-                  </button>
-                )}
+                <button type="button" className="np-act-btn" onClick={markAllRead}>Marquer tout lu</button>
+                <button type="button" className="np-act-btn danger" onClick={deleteAll}>Tout supprimer</button>
               </div>
             </div>
 
-            {filtered.length === 0 ? (
-              <div className="np-empty">
-                <div className="np-empty-icon">
-                  <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#93c5fd" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
-                </div>
-                <p style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", marginBottom: 6 }}>Aucune notification</p>
-                <p style={{ fontSize: 13, color: "var(--text-muted)" }}>{filter === "Tout" ? "Vous n'avez aucune notification pour le moment." : ` Aucune notification dans "${filter}".`}</p>
-              </div>
-            ) : (
-              <div className="np-list">
-                {filtered.map(n => (
-                  <div key={n.id} className={`np-card ${n.lu ? "" : "unread"}`} onClick={() => markRead(n.id)}>
-                    <div className="np-card-inner">
-                      {/* icône identique NotificationM — gradient bleu */}
-                      <div className="np-card-icon">{n.emoji}</div>
-                      <div className="np-card-body">
-                        <div className="np-card-head">
-                          <span className="np-card-ref">{n.ref}</span>
-                          <span className={`np-badge ${n.catBadge}`}>{n.catLabel}</span>
-                          {!n.lu && <span className="np-badge unread">Non lu</span>}
-                        </div>
-                        <div className="np-card-title">{n.title}</div>
-                        <div className="np-card-desc">{n.desc}</div>
-                        <div className="np-card-meta">
-                          <span className={`np-tag ${n.tagColor}`}>{n.tag}</span>
-                          <span className="np-time">{n.time}</span>
-                        </div>
+            <div className="np-list">
+              {filtered.map(n => (
+                <div key={n.id} className={`np-card ${n.lu ? "" : "unread"}`} onClick={() => markRead(n.id)}>
+                  <div className="np-card-inner">
+                    <div className="np-card-icon">{n.emoji}</div>
+                    <div className="np-card-body">
+                      <div className="np-card-head">
+                        <span className="np-card-ref">{n.ref}</span>
+                        <span className={`np-badge ${n.catBadge}`}>{n.catLabel}</span>
+                      </div>
+                      <div className="np-card-title">{n.title}</div>
+                      <div className="np-card-desc">{n.desc}</div>
+                      <div className="np-card-meta">
+                        <span className={`np-tag ${n.tagColor}`}>{n.tag}</span>
+                        <span className="np-time">{n.time}</span>
                       </div>
                     </div>
-
-                    {/* footer identique NotificationM */}
-                    <div className="np-card-footer" onClick={e => e.stopPropagation()}>
-                      {n.actionable && n.category === "Demandes" && (
-                        <>
-                          <button type="button" className="np-btn-accept" onClick={() => handleAccept(n.ref)}>
-                            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
-                            Accepter
-                          </button>
-                          <button type="button" className="np-btn-refuse" onClick={() => handleRefuse(n.ref)}>
-                            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                            Refuser
-                          </button>
-                        </>
-                      )}
-                      {!n.lu && (
-                        <button type="button" className="np-btn-mark" onClick={() => markRead(n.id)}>
-                          <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
-                          Marquer lu
-                        </button>
-                      )}
-                      <button type="button" className="np-btn-del" onClick={() => setConfirmDel(n)}>
-                        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                        Supprimer
-                      </button>
-                    </div>
                   </div>
-                ))}
-              </div>
-            )}
+                </div>
+              ))}
+            </div>
           </div>
-
-          <div style={{ fontSize: 10, color: "var(--text-muted)", textAlign: "center", padding: "14px 0 4px", letterSpacing: 1, textTransform: "uppercase" }}>© 2026 AirOps – Gestion Transport Responsable</div>
         </main>
-
-        {/* Footer identique NotificationM */}
         <footer className="ch-footer-r">
           <div className="ch-footer-brand">
             <svg width="14" height="14" fill="#22c55e" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" /></svg>
             Système de gestion sécurisé — AirOps Transport 2026
           </div>
-          <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{filtered.length} notification{filtered.length !== 1 ? "s" : ""}</span>
         </footer>
       </div>
-
       {confirmDel && <ConfirmDelete notif={confirmDel} onClose={() => setConfirmDel(null)} onConfirm={deleteOne} />}
       {toast.msg && <div className={`nm-toast ${toast.type}`}>{toast.msg}</div>}
     </div>

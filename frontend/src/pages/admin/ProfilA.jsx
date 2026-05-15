@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { fetchMyProfile, updateMyProfile, fetchPendingAvisCount } from "../../services/adminService";
+import { useProfileSync } from "../../services/useProfileSync";
 
 /* ══════════════════════════ CSS ══════════════════════════ */
 const profilAdminCSS = `
@@ -371,6 +372,10 @@ const navItems = [
     label: "Mon Profil", to: "/profilA",
     icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
   },
+  {
+    label: "Historique", to: "/historiqueAdmin",
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>,
+  },
 ];
 
 /* ══════════════════════════ ROLE PERMISSIONS ══════════════════════════ */
@@ -418,16 +423,21 @@ function parseStoredPhone(stored) {
 /* ══════════════════════════ MAIN COMPONENT ══════════════════════════ */
 export default function ProfilA() {
   const navigate = useNavigate();
+  const { nom, photo: syncPhoto, initials: syncInitials } = useProfileSync();
   const fileRef = useRef(null);
 
   const [form, setForm] = useState(defaultForm());
-  const [photo, setPhoto] = useState(() => getAdminPhoto());
+  const [photo, setPhoto] = useState(syncPhoto);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [pendingAvis, setPendingAvis] = useState(0);
 
   useEffect(() => {
     fetchPendingAvisCount().then(setPendingAvis);
   }, []);
+
+  useEffect(() => {
+    setPhoto(syncPhoto);
+  }, [syncPhoto]);
 
   useEffect(() => {
     const initProfile = async () => {
@@ -578,7 +588,7 @@ export default function ProfilA() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
         </button>
-        <div className="sb-brand" onClick={() => navigate("/")}>
+        <div className="sb-brand" onClick={() => navigate("/dashbordADMIN")}>
           <div className="sb-brand-icon">
             <svg width="19" height="19" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z M3.27 6.96L12 12.01l8.73-5.05 M12 22.08V12" />
@@ -634,7 +644,7 @@ export default function ProfilA() {
                 <div className="pa-user-role">Administrateur</div>
               </div>
               <div className="pa-user-av" onClick={() => fileRef.current?.click()} title="Changer la photo">
-                {photo ? <img src={photo} alt="profil" /> : <span>{initials}</span>}
+                {photo ? <img src={photo} alt="profil" /> : <span>{syncInitials}</span>}
               </div>
             </div>
           </div>
@@ -652,7 +662,7 @@ export default function ProfilA() {
                 <div className="pa-avatar-wrap" onClick={() => fileRef.current?.click()} title="Cliquer pour changer la photo">
                   {photo
                     ? <img src={photo} alt="Profil" className="pa-avatar-img" />
-                    : <div className="pa-av-initials">{initials}</div>
+                    : <div className="pa-av-initials">{syncInitials}</div>
                   }
                   <div className="pa-av-overlay">
                     <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth={2}>

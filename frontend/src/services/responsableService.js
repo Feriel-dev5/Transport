@@ -168,12 +168,14 @@ export const mapRequest = (req) => {
     depart:   req.from,
     arrivee:  req.to,
     date:     req.date ? req.date.slice(0, 10) : (req.createdAt ? req.createdAt.slice(0, 10) : ""),
+    dateEnvoi: req.createdAt ? req.createdAt.slice(0, 10) : "",
     heure:    req.time || "",
     type:     req.type || "standard",
     statut,
     chauffeur: req.mission?.driverId?.name ?? "Non affecté",
-    vehicule:  req.mission?.vehicleId?.name ?? "",
+    vehicule:  req.mission?.vehicleId?.name || (req.mission?.vehicleId?.model ? `${req.mission.vehicleId.model} (${req.mission.vehicleId.plate || ""})` : (req.mission?.vehicleId?.plate || "")),
     passagers: req.passengers ?? 1,
+    bagage:    req.comment || "Aucun",
     raw: req,
   };
 };
@@ -192,14 +194,15 @@ export const mapMission = (m) => {
     depart:   m.requestId?.from ?? "—",
     arrivee:  m.requestId?.to ?? "—",
     date:     m.requestId?.date ? m.requestId.date.slice(0, 10) : "",
+    dateEnvoi: m.createdAt ? m.createdAt.slice(0, 10) : "",
     heure:    m.requestId?.time ?? "—",
     statut:   MISSION_STATUT[m.status] ?? m.status,
     chauffeur: m.driverId?.name ?? "—",
-    vehicule:  m.vehicleId?.name ?? "—",
+    vehicule:  m.vehicleId?.name || (m.vehicleId?.model ? `${m.vehicleId.model} (${m.vehicleId.plate || ""})` : (m.vehicleId?.plate || "—")),
     client:   m.requestId?.userId?.name ?? "—",
     passagers: m.requestId?.passengers ?? 1,
+    bagage:    m.requestId?.comment || "Aucun",
     raw: m,
-
   };
 };
 

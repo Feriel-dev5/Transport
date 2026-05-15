@@ -435,9 +435,14 @@ function LineChart({ demandes }) {
     days.push({ iso, label, count });
   }
 
+  const [hoverIdx, setHoverIdx] = useState(null);
+
   // Also show cumulative totals for a richer chart
-  const maxCount = Math.max(...days.map(d => d.count), 1);
-  const W = 420, H = 140, PL = 36, PR = 16, PT = 16, PB = 30;
+  const maxCount = Math.max(...days.map(d => d.count), 5);
+  const peak = Math.max(...days.map(d => d.count), 0);
+  const totalWeek = days.reduce((s, d) => s + d.count, 0);
+
+  const W = 600, H = 180, PL = 36, PR = 16, PT = 16, PB = 30;
   const chartW = W - PL - PR;
   const chartH = H - PT - PB;
   const xStep = chartW / (days.length - 1);
@@ -453,7 +458,8 @@ function LineChart({ demandes }) {
   const yTicks = [0, Math.round(maxCount / 2), maxCount];
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ height: H + 10, overflow: "visible" }}>
+    <div style={{ width: '100%', height: H + 10 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ height: '100%', overflow: "visible" }}>
       <defs>
         <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#2980e8" stopOpacity="0.18" />
@@ -473,13 +479,21 @@ function LineChart({ demandes }) {
       {/* Area + line */}
       <path d={areaD} fill="url(#chartGrad)" />
       <path d={pathD} fill="none" stroke="#2980e8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      {/* Data points */}
+      {/* Data points + Hit areas */}
       {pts.map(([x, y], i) => (
-        <g key={`dot-${i}`}>
-          <circle cx={x} cy={y} r="9" fill="#2980e8" fillOpacity="0.1" />
-          <circle cx={x} cy={y} r="4" fill="#2980e8" />
-          {days[i].count > 0 && (
-            <text x={x} y={y - 10} textAnchor="middle" fontSize="9" fontWeight="700" fill="#2980e8">{days[i].count}</text>
+        <g key={`dot-${i}`} 
+          onMouseEnter={() => setHoverIdx(i)} 
+          onMouseLeave={() => setHoverIdx(null)}
+          style={{ cursor: 'pointer' }}
+        >
+          {/* Hit area */}
+          <rect x={x - 20} y={PT} width={40} height={chartH} fill="transparent" />
+          
+          <circle cx={x} cy={y} r="9" fill="#2980e8" fillOpacity={hoverIdx === i ? 0.2 : 0.05} />
+          <circle cx={x} cy={y} r="4" fill="#2980e8" stroke="#fff" strokeWidth="1.5" />
+          
+          {hoverIdx === i && (
+            <line x1={x} y1={y} x2={x} y2={PT + chartH} stroke="#2980e8" strokeWidth="1" strokeDasharray="4 4" opacity="0.4" />
           )}
         </g>
       ))}
@@ -491,8 +505,51 @@ function LineChart({ demandes }) {
       <line x1={PL} y1={PT + chartH} x2={W - PR} y2={PT + chartH} stroke="#e4ecf4" strokeWidth="1" />
       {/* Y axis */}
       <line x1={PL} y1={PT} x2={PL} y2={PT + chartH} stroke="#e4ecf4" strokeWidth="1" />
+
+      {/* SVG-Based Tooltip (using foreignObject for perfect alignment) */}
+      {hoverIdx !== null && (
+        <foreignObject 
+          x={pts[hoverIdx][0] - 80} 
+          y={pts[hoverIdx][1] - 85} 
+          width="160" 
+          height="80" 
+          style={{ pointerEvents: 'none', overflow: 'visible' }}
+        >
+          <div style={{
+            background: '#0d2b5e',
+            color: '#fff',
+            padding: '10px 14px',
+            borderRadius: '12px',
+            fontSize: '11px',
+            whiteSpace: 'nowrap',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.3)',
+            border: '1px solid rgba(255,255,255,0.1)',
+            textAlign: 'center',
+            position: 'relative'
+          }}>
+            <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '9px', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
+              {days[hoverIdx].label}
+            </div>
+            <div style={{ fontWeight: 800, fontSize: '13px' }}>
+              Demandes: <span style={{ color: '#7ec8ff' }}>{days[hoverIdx].count}</span>
+            </div>
+            {/* Arrow */}
+            <div style={{
+              position: 'absolute',
+              bottom: '-6px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              width: '0', height: '0',
+              borderLeft: '6px solid transparent',
+              borderRight: '6px solid transparent',
+              borderTop: '6px solid #0d2b5e'
+            }} />
+          </div>
+        </foreignObject>
+      )}
     </svg>
-  );
+  </div>
+);
 }
 
 /* ═══════════ NOTIFICATION DROPDOWN ═══════════ */
@@ -685,7 +742,13 @@ function DetailModal({ demande, onClose }) {
         <div className="mh"><div className="mh-row"><div><p className="mh-label">DÉTAIL DE LA DEMANDE</p><p className="mh-ref">{demande.ref}</p><p className="mh-traj">{demande.trajet}</p></div><button type="button" className="mh-close" onClick={onClose}>✕</button></div></div>
         <div className="ms-bar"><span className="badge" style={{ background: sc.bg, color: sc.text, borderColor: sc.border }}><span className="bdot" style={{ background: sc.dot }} />{demande.statut}</span><span className="ms-date">{demande.date}</span></div>
         <div className="mb">
-          {[{ label: "Passager", value: demande.detail?.passager || "" }, { label: "Point de départ", value: demande.detail?.depart || "" }, { label: "Point d'arrivée", value: demande.detail?.arrivee || "" }, { label: "Heure", value: demande.detail?.heure || "" }].map(r => (
+          {[
+            { label: "Client", value: demande.detail?.passager || "" },
+            { label: "Véhicule", value: demande.vehicule || "Non assigné" },
+            { label: "Départ", value: demande.detail?.depart || "" },
+            { label: "Arrivée", value: demande.detail?.arrivee || "" },
+            { label: "Passagers", value: `${demande.passagers} pers. - ${demande.commentaire}` }
+          ].map(r => (
             <div key={r.label} className="mb-row"><span className="mb-lbl">{r.label}</span><span className="mb-val">{r.value}</span></div>
           ))}
         </div>
@@ -847,6 +910,25 @@ export default function DashbordP() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const safePage = Math.min(page, totalPages);
   const paginated = filtered.slice((safePage - 1) * perPage, safePage * perPage);
+
+  /* ── Stats du graphique ─────────────────────────────── */
+  const chartStats = useMemo(() => {
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const iso = d.toISOString().split("T")[0];
+      const count = demandes.filter(req => req.date === iso).length;
+      days.push({
+        label: d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }),
+        count,
+        iso
+      });
+    }
+    const peak = Math.max(...days.map(d => d.count), 0);
+    const totalWeek = days.reduce((s, d) => s + d.count, 0);
+    return { days, peak, totalWeek };
+  }, [demandes]);
 
   /* ── Actions API ────────────────────────────────────── */
   const handleCancel = useCallback(async (ref) => {
@@ -1010,7 +1092,7 @@ export default function DashbordP() {
         </header>
 
         <main className="dc">
-          <h1 className="welcome-title">Bienvenue, <span>{prenom}</span> 👋</h1>
+          
           <p className="welcome-sub">Voici un aperçu de vos demandes de transport.</p>
 
           {/* ── Bandeau erreur API ── */}
@@ -1037,7 +1119,12 @@ export default function DashbordP() {
           <div className="charts-row">
             <div className="cc">
               <div className="cc-hd">
-                <span className="cc-title">Statistiques des demandes — 7 derniers jours</span>
+                <div>
+                  <span className="cc-title">Statistiques des demandes — 7 derniers jours</span>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    <b>{chartStats.totalWeek}</b> demandes au total • Pic: <b>{chartStats.peak}</b>
+                  </div>
+                </div>
                 <button type="button" className="cc-period">Semaine en cours</button>
               </div>
               <LineChart demandes={demandes} />

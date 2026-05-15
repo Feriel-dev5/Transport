@@ -246,8 +246,7 @@ export default function Contact() {
 
       {/* ─── MAIN ─── */}
       <section className="ct-main">
-        <div className="ct-container">
-          <div className="ct-grid">
+        <div className="ct-container" style={{ maxWidth: "700px" }}>
 
             {/* ── Infos ── */}
             <div>
@@ -291,70 +290,6 @@ export default function Contact() {
               </div>
             </div>
 
-            {/* ── Formulaire ── */}
-            <div>
-              <div className="ct-form-card">
-                {sent ? (
-                  <div className="ct-success">
-                    <div className="ct-success-icon">✅</div>
-                    <div className="ct-success-title">Message envoyé !</div>
-                    <div className="ct-success-sub">Merci pour votre message. Notre équipe vous répondra dans les prochaines 24 heures.</div>
-                    <button className="ct-success-btn" onClick={() => { setSent(false); setForm(defaultForm); setTouched({}); }}>Envoyer un autre message</button>
-                  </div>
-                ) : (
-                  <>
-                    <div className="ct-form-title">Envoyez-nous un message</div>
-                    <div className="ct-form-sub">Tous les champs marqués <span className="ct-form-required">*</span> sont obligatoires.</div>
-
-                    <div className="ct-form-row">
-                      {[["prenom", "Prénom", "Ahmed"], ["nom", "Nom", "Ben Salem"]].map(([name, label, ph]) => (
-                        <div key={name} className="ct-form-group">
-                          <label className="ct-form-label">{label} <span className="ct-form-required">*</span></label>
-                          <input name={name} value={form[name]} onChange={hc} onBlur={hb} placeholder={ph} className="ct-form-input"
-                            style={{ borderColor: touched[name] && errors[name] ? "#ef4444" : "" }} />
-                          {touched[name] && errors[name] && <span style={{ fontSize: "11px", color: "#ef4444", marginTop: "4px", display: "block" }}>{errors[name]}</span>}
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="ct-form-row">
-                      <div className="ct-form-group">
-                        <label className="ct-form-label">Email <span className="ct-form-required">*</span></label>
-                        <input type="email" name="email" value={form.email} onChange={hc} onBlur={hb} placeholder="ahmed@gmail.com" className="ct-form-input"
-                          style={{ borderColor: touched.email && errors.email ? "#ef4444" : "" }} />
-                        {touched.email && errors.email && <span style={{ fontSize: "11px", color: "#ef4444", marginTop: "4px", display: "block" }}>{errors.email}</span>}
-                      </div>
-                      <div className="ct-form-group">
-                        <label className="ct-form-label">Téléphone</label>
-                        <input type="tel" name="phone" value={form.phone} onChange={hc} placeholder="+216 XX XXX XXX" className="ct-form-input" />
-                      </div>
-                    </div>
-
-                    <div className="ct-form-group">
-                      <label className="ct-form-label">Sujet <span className="ct-form-required">*</span></label>
-                      <select name="sujet" value={form.sujet} onChange={hc} onBlur={hb} className="ct-form-select"
-                        style={{ borderColor: touched.sujet && errors.sujet ? "#ef4444" : "" }}>
-                        <option value="">Choisissez un sujet</option>
-                        {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
-                      </select>
-                      {touched.sujet && errors.sujet && <span style={{ fontSize: "11px", color: "#ef4444", marginTop: "4px", display: "block" }}>{errors.sujet}</span>}
-                    </div>
-
-                    <div className="ct-form-group">
-                      <label className="ct-form-label">Message <span className="ct-form-required">*</span></label>
-                      <textarea name="message" value={form.message} onChange={hc} onBlur={hb} placeholder="Décrivez votre demande en détail…" className="ct-form-textarea"
-                        style={{ borderColor: touched.message && errors.message ? "#ef4444" : "" }} />
-                      {touched.message && errors.message && <span style={{ fontSize: "11px", color: "#ef4444", marginTop: "4px", display: "block" }}>{errors.message}</span>}
-                    </div>
-
-                    <button className="ct-form-submit" onClick={handleSubmit} disabled={sending}>
-                      {sending ? "Envoi en cours…" : "Envoyer le message →"}
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 

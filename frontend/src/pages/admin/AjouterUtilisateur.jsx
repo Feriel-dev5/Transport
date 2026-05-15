@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { createUser, fetchPendingAvisCount } from "../../services/adminService";
+import { useProfileSync } from "../../services/useProfileSync";
 
 /* ══════════════════════════ CSS ══════════════════════════ */
 const css = `
@@ -134,7 +135,7 @@ const css = `
   .au-role-card.selected .au-role-radio { border-color: var(--brand-blue); background: var(--brand-blue); }
   .au-role-card.selected .au-role-radio::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fff; display: block; }
 
-  .au-category-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px 24px 20px; }
+  .au-category-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 16px 24px 20px; }
   .au-category-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border-radius: 12px; border: none; background: linear-gradient(135deg, var(--brand-blue), var(--brand-mid)); color: #fff; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; transition: var(--tr); box-shadow: 0 4px 14px rgba(41,128,232,0.35); opacity: 0.78; }
   .au-category-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(41,128,232,0.45); opacity: 0.95; }
   .au-category-btn.active { opacity: 1; box-shadow: 0 8px 22px rgba(41,128,232,0.45); }
@@ -286,11 +287,16 @@ const navItems = [
     label: "Mon Profil", to: "/profilA",
     icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
   },
+  {
+    label: "Historique", to: "/historiqueAdmin",
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>,
+  },
 ];
 
 const USER_CATEGORIES = [
   { key: "Passager", desc: "Formulaire passager" },
   { key: "Chauffeur", desc: "Formulaire chauffeur" },
+  { key: "Responsable", desc: "Formulaire responsable" },
 ];
 
 function getAdminName() {
@@ -428,7 +434,12 @@ function calcProgress(form, activeCategory) {
 
 export default function AjouterUtilisateur() {
   const navigate = useNavigate();
-  const [adminInfo] = useState(() => ({ name: getAdminName(), photo: getAdminPhoto() }));
+  const { nom, photo, initials: adminInitials } = useProfileSync();
+  const [adminInfo, setAdminInfo] = useState({ name: nom, photo: photo });
+  
+  useEffect(() => {
+    setAdminInfo({ name: nom, photo: photo });
+  }, [nom, photo]);
   const [collapsed, setCollapsed] = useState(false);
   const [sidebarMobile, setSidebarMobile] = useState(false);
   const [toast, setToast] = useState({ msg: "", type: "" });
@@ -454,6 +465,8 @@ export default function AjouterUtilisateur() {
     setErrors({});
     if (cat === "Chauffeur") {
       setForm(f => ({ ...f, phoneCountry: "TN", cinPays: "TN", nationalite: "Tunisienne" }));
+    } else if (cat === "Passager") {
+      setForm(f => ({ ...f, nationalite: "Tunisienne" }));
     } else {
       setForm(f => ({ ...f, nationalite: "Tunisienne" }));
     }
@@ -554,7 +567,7 @@ export default function AjouterUtilisateur() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
         </button>
-        <div className="sb-brand" onClick={() => navigate("/")}>
+        <div className="sb-brand" onClick={() => navigate("/dashbordADMIN")}>
           <div className="sb-brand-icon">
             <svg width="19" height="19" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z M3.27 6.96L12 12.01l8.73-5.05 M12 22.08V12" /></svg>
           </div>
@@ -601,7 +614,7 @@ export default function AjouterUtilisateur() {
                 <div className="user-role">Administrateur</div>
               </div>
               <div className="user-avatar" onClick={() => navigate("/profilA")}>
-                {adminInfo.photo ? <img src={adminInfo.photo} alt="profil" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} /> : <span>{getAdminInitials(adminInfo.name)}</span>}
+                {photo ? <img src={photo} alt="profil" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} /> : <span>{adminInitials}</span>}
               </div>
             </div>
           </div>
